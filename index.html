@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payload Compressor — Local Image Optimizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Dark theme (default) ────────────────── */
+    :root {
+      --bg:          #07070a;
+      --surface:     #0e0e12;
+      --surface-2:   #151519;
+      --surface-3:   #1b1b21;
+      --border:      #1e1e26;
+      --border-2:    #2b2b36;
+      --text:        #dcdce8;
+      --text-mid:    #787890;
+      --text-dim:    #46465a;
+      --accent:      #00d4ff;
+      --accent-glow: rgba(0,212,255,.12);
+      --accent-edge: rgba(0,212,255,.25);
+      --green:       #00e896;
+      --green-glow:  rgba(0,232,150,.12);
+      --green-edge:  rgba(0,232,150,.25);
+      --amber:       #ffb020;
+      --red:         #ff4455;
+      --red-glow:    rgba(255,68,85,.12);
+      --font-ui:     'Barlow', sans-serif;
+      --font-disp:   'Barlow Condensed', sans-serif;
+      --font-mono:   'DM Mono', monospace;
+      --r:  8px;
+      --rl: 12px;
+    }
+
+    /* ── Light theme ─────────────────────────── */
+    [data-theme="light"] {
+      --bg:          #f0f0ec;
+      --surface:     #fafaf8;
+      --surface-2:   #eaeae6;
+      --surface-3:   #e0e0dc;
+      --border:      #d4d4cc;
+      --border-2:    #bcbcb4;
+      --text:        #17171e;
+      --text-mid:    #5e5e72;
+      --text-dim:    #9898a8;
+      --accent:      #0077bb;
+      --accent-glow: rgba(0,119,187,.1);
+      --accent-edge: rgba(0,119,187,.22);
+      --green:       #006e40;
+      --green-glow:  rgba(0,110,64,.1);
+      --green-edge:  rgba(0,110,64,.2);
+      --red:         #c42030;
+      --red-glow:    rgba(196,32,48,.1);
+    }
+    [data-theme="light"] body::after { display: none; }
+    [data-theme="light"] .dz-grid {
+      background-image:
+        linear-gradient(rgba(0,119,187,.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,119,187,.06) 1px, transparent 1px);
+    }
+    [data-theme="light"] .clab-b { background: rgba(240,240,236,.9); }
+    [data-theme="light"] .cmp.busy::after { background: rgba(240,240,236,.45); }
+    [data-theme="light"] .cdiv { box-shadow: 0 0 10px rgba(0,119,187,.4), 0 0 2px rgba(0,119,187,.7); }
+    [data-theme="light"] .chdl { box-shadow: 0 0 12px rgba(0,119,187,.25); }
+    [data-theme="light"] #help-backdrop { background: rgba(0,0,0,.3); }
+    [data-theme="light"] #help-modal { background: var(--surface); }
+
+    /* ── Base ────────────────────────────────── */
+    html { background: var(--bg); transition: background .25s; }
+    body {
+      font-family: var(--font-ui); color: var(--text); min-height: 100vh;
+      -webkit-font-smoothing: antialiased; background: var(--bg);
+      transition: background .25s, color .2s;
+    }
+    body::after {
+      content: ''; position: fixed; inset: 0;
+      background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.025) 2px,rgba(0,0,0,.025) 4px);
+      pointer-events: none; z-index: 9999;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 36px 28px 72px; }
+
+    /* ── Header ─────────────────────────────── */
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .hdr-left h1 { font-family: var(--font-disp); font-size: 30px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text); line-height: 1; margin-bottom: 5px; }
+    .hdr-left p  { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); letter-spacing: .05em; }
+    .hdr-right   { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+
+    /* ── Badges ──────────────────────────────── */
+    .badge { font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; line-height: 1.4; }
+    .b-green  { background: var(--green-glow); color: var(--green);  border: .5px solid var(--green-edge); }
+    .b-accent { background: var(--accent-glow); color: var(--accent); border: .5px solid var(--accent-edge); }
+    .b-dim    { background: var(--surface-2); color: var(--text-dim); border: .5px solid var(--border); }
+    .b-dot    { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; flex-shrink: 0; }
+
+    /* ── Icon buttons ────────────────────────── */
+    .icon-btn {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--surface-2); border: .5px solid var(--border-2);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background .15s, border-color .15s, color .15s;
+      color: var(--text-dim); flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+    .icon-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .icon-btn.qmark { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-mid); }
+    .icon-btn.qmark:hover { color: var(--text); }
+    #rsb { background: transparent; border: none; cursor: pointer; color: var(--text-dim); display: flex; align-items: center; padding: 4px; border-radius: 4px; transition: color .15s; }
+    #rsb:hover { color: var(--text); }
+    #rsb svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* ── Drop Zone ───────────────────────────── */
+    #dz { position: relative; overflow: hidden; border-radius: var(--rl); border: 1px solid var(--border-2); min-height: 340px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: border-color .2s, background .2s; }
+    #dz:hover, #dz.over { border-color: var(--accent); background: var(--surface-2); }
+    .dz-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,212,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,.04) 1px, transparent 1px); background-size: 44px 44px; pointer-events: none; }
+    .dz-vig  { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 30%, var(--surface) 100%); pointer-events: none; transition: background .2s; }
+    #dz:hover .dz-vig, #dz.over .dz-vig { background: radial-gradient(ellipse at center, transparent 30%, var(--surface-2) 100%); }
+    .dz-ticks-h { position: absolute; bottom: 0; left: 0; right: 0; height: 5px; background-image: repeating-linear-gradient(90deg, var(--border-2) 0, var(--border-2) 1px, transparent 1px, transparent 44px); pointer-events: none; }
+    .dz-ticks-v { position: absolute; top: 0; bottom: 0; right: 0; width: 5px; background-image: repeating-linear-gradient(0deg, var(--border-2) 0, var(--border-2) 1px, transparent 1px, transparent 44px); pointer-events: none; }
+    .cn { position: absolute; width: 20px; height: 20px; border-color: rgba(0,212,255,.5); border-style: solid; transition: border-color .2s, opacity .2s; opacity: .6; }
+    #dz:hover .cn, #dz.over .cn { border-color: var(--accent); opacity: 1; }
+    .cn-tl { top: 14px;    left: 14px;  border-width: 1.5px 0 0 1.5px; }
+    .cn-tr { top: 14px;    right: 14px; border-width: 1.5px 1.5px 0 0; }
+    .cn-bl { bottom: 14px; left: 14px;  border-width: 0 0 1.5px 1.5px; }
+    .cn-br { bottom: 14px; right: 14px; border-width: 0 1.5px 1.5px 0; }
+    .dz-body { z-index: 1; text-align: center; pointer-events: none; padding: 24px; }
+    .dz-icon-ring { width: 60px; height: 60px; border-radius: 50%; border: 1px solid var(--border-2); background: var(--surface-2); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; transition: border-color .2s; }
+    #dz:hover .dz-icon-ring { border-color: rgba(0,212,255,.4); }
+    .dz-icon-ring svg { width: 22px; height: 22px; stroke: var(--text-dim); fill: none; stroke-width: 1.5; transition: stroke .2s; }
+    #dz:hover .dz-icon-ring svg { stroke: var(--accent); }
+    .dz-title { font-family: var(--font-disp); font-size: 24px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text); margin-bottom: 8px; }
+    .dz-sub   { font-size: 13px; color: var(--text-mid); line-height: 1.6; margin-bottom: 22px; }
+    .dz-fmts  { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+
+    /* ── Comp View ───────────────────────────── */
+    #cv { display: none; }
+    #cv.visible { display: block; animation: fadeUp .25s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .gap { height: 10px; }
+
+    .cmp { position: relative; border-radius: var(--rl); overflow: hidden; cursor: ew-resize; user-select: none; border: 1px solid var(--border-2); background: var(--surface); min-height: 300px; }
+    #bimg   { display: block; width: 100%; height: 320px; object-fit: contain; background: var(--surface); }
+    .al     { position: absolute; inset: 0; }
+    .al img { display: block; width: 100%; height: 320px; object-fit: contain; background: var(--surface-2); }
+    .cdiv { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); transform: translateX(-50%); pointer-events: none; box-shadow: 0 0 14px rgba(0,212,255,.5), 0 0 2px rgba(0,212,255,.8); }
+    .chdl { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 32px; height: 32px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; gap: 1px; pointer-events: none; box-shadow: 0 0 18px rgba(0,212,255,.35); }
+    .chdl svg { width: 12px; height: 12px; stroke: var(--accent); fill: none; stroke-width: 2; }
+    .clab   { position: absolute; bottom: 10px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; pointer-events: none; line-height: 1.5; }
+    .clab-b { left: 10px; background: rgba(7,7,10,.75); color: var(--text-dim); border: .5px solid var(--border-2); backdrop-filter: blur(6px); }
+    .clab-a { right: 10px; background: var(--green-glow); color: var(--green); border: .5px solid var(--green-edge); backdrop-filter: blur(6px); }
+    .cmp.busy::after { content: ''; position: absolute; inset: 0; background: rgba(7,7,10,.45); pointer-events: none; }
+
+    .prg-wrap { margin: 12px 0; }
+    .prg-row  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .prg-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); letter-spacing: .08em; text-transform: uppercase; }
+    .prg-pct   { font-family: var(--font-mono); font-size: 10px; color: var(--green); }
+    .prg-track { position: relative; height: 3px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+    .prg-track::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, var(--border-2) 0, var(--border-2) 1px, transparent 1px, transparent 12px); }
+    .prg-fill  { position: relative; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--accent)); border-radius: 2px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .sc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 13px 12px; transition: border-color .15s; }
+    .sc:hover { border-color: var(--border-2); }
+    .sl { font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 5px; }
+    .sv { font-family: var(--font-mono); font-size: 17px; font-weight: 500; color: var(--text); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sv.g { color: var(--green); } .sv.r { color: var(--red); }
+    .sh { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .ctrl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cp { background: var(--surface); border: 1px solid var(--border); border-radius: var(--rl); padding: 15px 14px; }
+    .ct { font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .ct-val { color: var(--accent); font-size: 12px; }
+
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 3px; background: var(--border-2); border-radius: 2px; outline: none; cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--bg); box-shadow: 0 0 8px rgba(0,212,255,.45); transition: transform .1s; }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.25); }
+    input[type=range]:disabled { opacity: .3; cursor: not-allowed; }
+    input[type=range]:disabled::-webkit-slider-thumb { background: var(--text-dim); box-shadow: none; }
+
+    .fmts { display: flex; gap: 5px; }
+    .fb { flex: 1; padding: 8px 4px; background: transparent; border: 1px solid var(--border); border-radius: var(--r); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .06em; color: var(--text-dim); cursor: pointer; transition: all .15s; }
+    .fb:hover { border-color: var(--border-2); color: var(--text-mid); }
+    .fb.on { background: var(--accent-glow); border-color: var(--accent-edge); color: var(--accent); }
+
+    #dlb { width: 100%; padding: 13px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--r); font-family: var(--font-disp); font-size: 14px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all .15s; }
+    #dlb:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+    #dlb svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .ft-left  { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); letter-spacing: .04em; }
+    .ft-right { display: flex; gap: 7px; }
+
+    /* ── Help Modal ──────────────────────────── */
+    #help-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65); backdrop-filter: blur(3px);
+      z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;
+      animation: bdfade .2s ease;
+    }
+    @keyframes bdfade { from { opacity: 0; } to { opacity: 1; } }
+    #help-modal {
+      background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--rl);
+      max-width: 460px; width: 100%; max-height: calc(100vh - 40px); overflow-y: auto;
+      animation: mfade .2s ease;
+    }
+    @keyframes mfade { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+    .hm-hdr { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
+    .hm-title { font-family: var(--font-disp); font-size: 15px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text); }
+    .hm-close { background: transparent; border: none; cursor: pointer; color: var(--text-dim); display: flex; align-items: center; padding: 4px; border-radius: 4px; transition: color .15s; }
+    .hm-close:hover { color: var(--text); }
+    .hm-close svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .hm-body { padding: 16px 20px 4px; display: flex; flex-direction: column; gap: 16px; }
+    .hm-step { display: flex; gap: 14px; align-items: flex-start; }
+    .hm-n { font-family: var(--font-mono); font-size: 10px; font-weight: 500; color: var(--accent); min-width: 22px; padding-top: 1px; letter-spacing: .04em; flex-shrink: 0; }
+    .hm-step strong { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text); display: block; margin-bottom: 3px; letter-spacing: .02em; }
+    .hm-step p { font-size: 13px; color: var(--text-mid); line-height: 1.55; }
+    .hm-note { margin: 4px 20px 0; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); line-height: 1.65; }
+    .hm-footer { padding: 14px 20px 18px; font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); letter-spacing: .05em; border-top: 1px solid var(--border); margin-top: 16px; text-align: center; text-transform: uppercase; }
+
+    /* ── Responsive ──────────────────────────── */
+    @media (max-width: 680px) {
+      .wrap { padding: 24px 18px 56px; }
+      header { flex-direction: column; gap: 14px; }
+      .hdr-left h1 { font-size: 24px; }
+      .hdr-right { justify-content: flex-start; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .ctrl-row { grid-template-columns: 1fr; }
+      #bimg, .al img { height: 220px; }
+      footer { flex-direction: column; align-items: flex-start; }
+    }
+    @media (max-width: 400px) { .sv { font-size: 15px; } .dz-title { font-size: 20px; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="hdr-left">
+      <h1>Payload Compressor</h1>
+      <p>Local image optimization · Canvas API · v1.0</p>
+    </div>
+    <div class="hdr-right">
+      <span class="badge b-green"><span class="b-dot"></span>Local</span>
+      <button class="icon-btn qmark" id="help-btn" aria-label="Instructions" title="How to use">?</button>
+      <span class="badge b-dim">Zero Upload</span>
+      <span class="badge b-accent" id="fmtbadge">JPEG</span>
+      <button class="icon-btn" id="theme-btn" aria-label="Toggle theme" title="Toggle dark / light mode">
+        <svg id="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="icon-sun"  viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <button id="rsb" style="display:none" aria-label="Reset">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="dz" role="button" tabindex="0" aria-label="Drop image here or click to select">
+    <div class="dz-grid"></div>
+    <div class="dz-vig"></div>
+    <div class="dz-ticks-h"></div>
+    <div class="dz-ticks-v"></div>
+    <div class="cn cn-tl"></div><div class="cn cn-tr"></div>
+    <div class="cn cn-bl"></div><div class="cn cn-br"></div>
+    <div class="dz-body">
+      <div class="dz-icon-ring">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <p class="dz-title">Drop your payload</p>
+      <p class="dz-sub">Drag an image or click to browse<br>Everything stays on your machine</p>
+      <div class="dz-fmts">
+        <span class="badge b-dim">JPEG</span>
+        <span class="badge b-dim">PNG</span>
+        <span class="badge b-dim">WebP</span>
+        <span class="badge b-dim">GIF</span>
+        <span class="badge b-dim">BMP</span>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="fi" accept="image/*" style="display:none">
+
+  <div id="cv">
+    <div class="gap"></div>
+    <div class="cmp" id="cmp">
+      <img id="bimg" src="" alt="Original image">
+      <div class="al" id="al" style="clip-path:inset(0 0 0 50%)">
+        <img id="aimg" src="" alt="Compressed image">
+      </div>
+      <div class="cdiv" id="cdiv" style="left:50%"></div>
+      <div class="chdl" id="chdl" style="left:50%">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <span class="clab clab-b">Original</span>
+      <span class="clab clab-a">Compressed</span>
+    </div>
+    <div class="prg-wrap">
+      <div class="prg-row">
+        <span class="prg-label">Compression efficiency</span>
+        <span class="prg-pct" id="prg-pct">—</span>
+      </div>
+      <div class="prg-track"><div class="prg-fill" id="prg-fill"></div></div>
+    </div>
+    <div class="stats">
+      <div class="sc"><div class="sl">Original</div><div class="sv" id="s-orig">—</div><div class="sh" id="s-dims">—</div></div>
+      <div class="sc"><div class="sl">Compressed</div><div class="sv" id="s-comp">—</div><div class="sh">output size</div></div>
+      <div class="sc"><div class="sl">Bytes saved</div><div class="sv g" id="s-saved">—</div><div class="sh" id="s-pct">—</div></div>
+      <div class="sc"><div class="sl">Ratio</div><div class="sv" id="s-ratio">—</div><div class="sh">compression</div></div>
+    </div>
+    <div class="gap"></div>
+    <div class="ctrl-row">
+      <div class="cp" id="qpanel">
+        <div class="ct">Quality <span class="ct-val" id="qv">82%</span></div>
+        <input type="range" min="1" max="100" value="82" step="1" id="qs">
+      </div>
+      <div class="cp">
+        <div class="ct" style="margin-bottom:11px">Output Format</div>
+        <div class="fmts">
+          <button class="fb on" data-f="jpeg">JPEG</button>
+          <button class="fb" data-f="png">PNG</button>
+          <button class="fb" data-f="webp">WebP</button>
+        </div>
+      </div>
+    </div>
+    <div class="gap"></div>
+    <button id="dlb">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download compressed image
+    </button>
+  </div>
+
+  <footer>
+    <div class="ft-left">100% client-side · no uploads · no tracking · no server</div>
+    <div class="ft-right">
+      <span class="badge b-dim">Canvas API</span>
+      <span class="badge b-dim">HTML5</span>
+    </div>
+  </footer>
+</div>
+
+<!-- Help Modal -->
+<div id="help-backdrop" style="display:none" role="dialog" aria-modal="true" aria-labelledby="hm-title-id">
+  <div id="help-modal">
+    <div class="hm-hdr">
+      <span class="hm-title" id="hm-title-id">How to use</span>
+      <button class="hm-close" id="help-close" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="hm-body">
+      <div class="hm-step">
+        <span class="hm-n">01</span>
+        <div>
+          <strong>Drop or click</strong>
+          <p>Drag any image file onto the landing zone, or click anywhere on it to open your file browser.</p>
+        </div>
+      </div>
+      <div class="hm-step">
+        <span class="hm-n">02</span>
+        <div>
+          <strong>Compare before &amp; after</strong>
+          <p>Drag the cyan divider left or right to reveal the original vs. compressed image side by side.</p>
+        </div>
+      </div>
+      <div class="hm-step">
+        <span class="hm-n">03</span>
+        <div>
+          <strong>Adjust quality</strong>
+          <p>Move the Quality slider to trade off file size against visual fidelity. The image recompresses automatically as you adjust.</p>
+        </div>
+      </div>
+      <div class="hm-step">
+        <span class="hm-n">04</span>
+        <div>
+          <strong>Choose a format</strong>
+          <p>JPEG works best for photos. PNG is lossless — ideal for screenshots and graphics. WebP typically produces the smallest files for both.</p>
+        </div>
+      </div>
+      <div class="hm-step">
+        <span class="hm-n">05</span>
+        <div>
+          <strong>Download</strong>
+          <p>Click the download button to save. The filename is auto-suffixed with <code style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">-compressed</code>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="hm-note">PNG is lossless — the quality slider has no effect on PNG output size.</div>
+    <div class="hm-footer">All processing is 100% local · no data leaves your browser</div>
+  </div>
+</div>
+
+<canvas id="wc" style="display:none"></canvas>
+
+<script>
+(function () {
+
+  /* ── Theme ──────────────────────────────── */
+  const html     = document.documentElement;
+  const themeBtn = document.getElementById('theme-btn');
+  const iconMoon = document.getElementById('icon-moon');
+  const iconSun  = document.getElementById('icon-sun');
+
+  function applyTheme(t) {
+    html.dataset.theme = t;
+    iconMoon.style.display = t === 'dark'  ? '' : 'none';
+    iconSun.style.display  = t === 'light' ? '' : 'none';
+    try { localStorage.setItem('pc-theme', t); } catch(e) {}
+  }
+  try { const s = localStorage.getItem('pc-theme'); if (s) applyTheme(s); } catch(e) {}
+  themeBtn.addEventListener('click', () => applyTheme(html.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+  /* ── Help modal ─────────────────────────── */
+  const helpBtn      = document.getElementById('help-btn');
+  const helpBackdrop = document.getElementById('help-backdrop');
+  const helpClose    = document.getElementById('help-close');
+
+  function openHelp()  { helpBackdrop.style.display = 'flex'; document.body.style.overflow = 'hidden'; helpClose.focus(); }
+  function closeHelp() { helpBackdrop.style.display = 'none';  document.body.style.overflow = ''; }
+
+  helpBtn.addEventListener('click', openHelp);
+  helpClose.addEventListener('click', closeHelp);
+  helpBackdrop.addEventListener('click', e => { if (e.target === helpBackdrop) closeHelp(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && helpBackdrop.style.display !== 'none') closeHelp(); });
+
+  /* ── Core app ───────────────────────────── */
+  const dz       = document.getElementById('dz');
+  const fi       = document.getElementById('fi');
+  const cv       = document.getElementById('cv');
+  const rsb      = document.getElementById('rsb');
+  const cmp      = document.getElementById('cmp');
+  const al       = document.getElementById('al');
+  const cdiv     = document.getElementById('cdiv');
+  const chdl     = document.getElementById('chdl');
+  const bimg     = document.getElementById('bimg');
+  const aimg     = document.getElementById('aimg');
+  const qs       = document.getElementById('qs');
+  const qv       = document.getElementById('qv');
+  const qpanel   = document.getElementById('qpanel');
+  const prgFill  = document.getElementById('prg-fill');
+  const prgPct   = document.getElementById('prg-pct');
+  const dlb      = document.getElementById('dlb');
+  const fmtBadge = document.getElementById('fmtbadge');
+
+  let file = null, blob = null, fmt = 'jpeg';
+  let dragging = false, slp = 50, timer = null;
+
+  function bytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(2) + ' MB';
+  }
+
+  function slide(p) {
+    slp = Math.max(2, Math.min(98, p));
+    al.style.clipPath = 'inset(0 0 0 ' + slp.toFixed(1) + '%)';
+    cdiv.style.left = slp.toFixed(1) + '%';
+    chdl.style.left = slp.toFixed(1) + '%';
+  }
+
+  cmp.addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+  document.addEventListener('mouseup', () => { dragging = false; });
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const r = cmp.getBoundingClientRect();
+    slide((e.clientX - r.left) / r.width * 100);
+  });
+  cmp.addEventListener('touchstart', e => { dragging = true; e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchend', () => { dragging = false; });
+  document.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const r = cmp.getBoundingClientRect();
+    slide((e.touches[0].clientX - r.left) / r.width * 100);
+  }, { passive: true });
+
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', e => { if (!dz.contains(e.relatedTarget)) dz.classList.remove('over'); });
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('over');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) load(f);
+  });
+  dz.addEventListener('click', () => fi.click());
+  dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fi.click(); });
+  fi.addEventListener('change', () => { if (fi.files[0]) load(fi.files[0]); });
+
+  function load(f) {
+    file = f;
+    const url = URL.createObjectURL(f);
+    bimg.onload = () => {
+      document.getElementById('s-dims').textContent = bimg.naturalWidth + '×' + bimg.naturalHeight;
+      document.getElementById('s-orig').textContent = bytes(f.size);
+      dz.style.display = 'none';
+      cv.classList.add('visible');
+      rsb.style.display = 'flex';
+      slide(50);
+      compress();
+    };
+    bimg.src = url;
+  }
+
+  function compress() {
+    if (!file) return;
+    cmp.classList.add('busy');
+    const canvas = document.getElementById('wc');
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      canvas.width  = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (fmt === 'jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      const mime = fmt === 'jpeg' ? 'image/jpeg' : fmt === 'png' ? 'image/png' : 'image/webp';
+      const q = fmt === 'png' ? undefined : parseInt(qs.value) / 100;
+      canvas.toBlob(b => {
+        blob = b;
+        cmp.classList.remove('busy');
+        const prev = aimg.src;
+        aimg.src = URL.createObjectURL(b);
+        if (prev && prev.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(prev), 2000);
+        const orig = file.size, comp = b.size, saved = orig - comp, pct = saved / orig * 100;
+        document.getElementById('s-comp').textContent  = bytes(comp);
+        document.getElementById('s-ratio').textContent = (orig / comp).toFixed(2) + '×';
+        const savedEl = document.getElementById('s-saved');
+        const pctEl   = document.getElementById('s-pct');
+        if (saved > 0) {
+          savedEl.textContent = bytes(saved); savedEl.className = 'sv g';
+          pctEl.textContent = pct.toFixed(1) + '% smaller';
+          prgPct.textContent = pct.toFixed(1) + '% saved';
+          prgFill.style.transition = 'none'; prgFill.style.width = '0%';
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            prgFill.style.transition = 'width .6s cubic-bezier(.4,0,.2,1)';
+            prgFill.style.width = Math.min(100, pct).toFixed(1) + '%';
+          }));
+        } else {
+          savedEl.textContent = bytes(Math.abs(saved)); savedEl.className = 'sv r';
+          pctEl.textContent = 'larger than original';
+          prgPct.textContent = 'larger output';
+          prgFill.style.width = '0%';
+        }
+      }, mime, q);
+    };
+    img.onerror = () => { cmp.classList.remove('busy'); URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  qs.addEventListener('input', () => {
+    qv.textContent = qs.value + '%';
+    clearTimeout(timer);
+    timer = setTimeout(compress, 150);
+  });
+
+  document.querySelectorAll('.fb').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.fb').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      fmt = btn.dataset.f;
+      fmtBadge.textContent = fmt.toUpperCase();
+      const png = fmt === 'png';
+      qs.disabled = png;
+      qpanel.style.opacity = png ? '.35' : '1';
+      qpanel.style.pointerEvents = png ? 'none' : 'auto';
+      compress();
+    });
+  });
+
+  dlb.addEventListener('click', () => {
+    if (!blob) return;
+    const ext  = fmt === 'jpeg' ? 'jpg' : fmt;
+    const name = (file.name.replace(/\.[^.]+$/, '') || 'image') + '-compressed.' + ext;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  rsb.addEventListener('click', () => {
+    file = null; blob = null;
+    bimg.src = '';
+    if (aimg.src.startsWith('blob:')) URL.revokeObjectURL(aimg.src);
+    aimg.src = ''; fi.value = '';
+    cv.classList.remove('visible'); cv.style.display = '';
+    dz.style.display = ''; rsb.style.display = 'none';
+    prgFill.style.width = '0%'; prgPct.textContent = '—';
+    ['s-orig','s-comp','s-saved','s-pct','s-dims','s-ratio'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    document.getElementById('s-saved').className = 'sv g';
+    qs.disabled = false; qpanel.style.opacity = '1'; qpanel.style.pointerEvents = 'auto';
+  });
+
+})();
+</script>
+</body>
+</html>
