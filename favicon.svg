@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Background -->
+  <rect width="32" height="32" rx="5" fill="#07070a"/>
+
+  <!-- Corner brackets -->
+  <path d="M4 10V4h6"   stroke="#00d4ff" stroke-width="1.8" fill="none" stroke-linecap="square"/>
+  <path d="M22 4h6v6"   stroke="#00d4ff" stroke-width="1.8" fill="none" stroke-linecap="square"/>
+  <path d="M4 22v6h6"   stroke="#00d4ff" stroke-width="1.8" fill="none" stroke-linecap="square"/>
+  <path d="M22 28h6v-6" stroke="#00d4ff" stroke-width="1.8" fill="none" stroke-linecap="square"/>
+
+  <!-- Compression lines (narrowing = compression) -->
+  <line x1="10" y1="13" x2="22" y2="13" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="12" y1="16" x2="20" y2="16" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+  <line x1="14" y1="19" x2="18" y2="19" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round" opacity=".3"/>
+</svg>
