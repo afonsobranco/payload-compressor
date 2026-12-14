@@ -2,8 +2,26 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Payload Compressor — Local Image Optimizer</title>
+  <meta name="description" content="Compress and resize images locally in your browser. Nothing is uploaded.">
+  <meta name="theme-color" content="#07070a" id="meta-theme">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Payload">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script>
+    // Apply the saved theme before first paint (no flash, correct status-bar colour).
+    try {
+      var t = localStorage.getItem('pc-theme');
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.dataset.theme = t;
+        document.getElementById('meta-theme').content = t === 'light' ? '#f0f0ec' : '#07070a';
+      }
+    } catch (e) {}
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%2307070a'/><path d='M4 10V4h6' stroke='%2300d4ff' stroke-width='1.8' fill='none' stroke-linecap='square'/><path d='M22 4h6v6' stroke='%2300d4ff' stroke-width='1.8' fill='none' stroke-linecap='square'/><path d='M4 22v6h6' stroke='%2300d4ff' stroke-width='1.8' fill='none' stroke-linecap='square'/><path d='M22 28h6v-6' stroke='%2300d4ff' stroke-width='1.8' fill='none' stroke-linecap='square'/><line x1='10' y1='13' x2='22' y2='13' stroke='%2300d4ff' stroke-width='1.5' stroke-linecap='round'/><line x1='12' y1='16' x2='20' y2='16' stroke='%2300d4ff' stroke-width='1.5' stroke-linecap='round' opacity='.6'/><line x1='14' y1='19' x2='18' y2='19' stroke='%2300d4ff' stroke-width='1.5' stroke-linecap='round' opacity='.3'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,6 +49,7 @@
       --amber:       #ffb020;
       --red:         #ff4455;
       --red-glow:    rgba(255,68,85,.12);
+      --on-accent:   #03141b;
       --font-ui:     'Barlow', sans-serif;
       --font-disp:   'Barlow Condensed', sans-serif;
       --font-mono:   'DM Mono', monospace;
@@ -57,6 +76,8 @@
       --green-edge:  rgba(0,110,64,.2);
       --red:         #c42030;
       --red-glow:    rgba(196,32,48,.1);
+      --amber:       #9a5b00;
+      --on-accent:   #ffffff;
     }
     [data-theme="light"] body::after { display: none; }
     [data-theme="light"] .dz-grid {
@@ -83,13 +104,13 @@
       background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.025) 2px,rgba(0,0,0,.025) 4px);
       pointer-events: none; z-index: 9999;
     }
-    .wrap { max-width: 880px; margin: 0 auto; padding: 36px 28px 72px; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: calc(36px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left)); }
 
     /* ── Header ─────────────────────────────── */
     header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
     .hdr-left h1 { font-family: var(--font-disp); font-size: 30px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text); line-height: 1; margin-bottom: 5px; }
-    .hdr-left p  { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); letter-spacing: .05em; }
-    .hdr-right   { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+    .hdr-left p  { font-family: var(--font-mono); font-size: 11px; color: var(--text-mid); letter-spacing: .05em; }
+    .hdr-right   { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; justify-content: flex-end; }
 
     /* ── Badges ──────────────────────────────── */
     .badge { font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; line-height: 1.4; }
@@ -110,9 +131,11 @@
     .icon-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
     .icon-btn.qmark { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-mid); }
     .icon-btn.qmark:hover { color: var(--text); }
-    #rsb { background: transparent; border: none; cursor: pointer; color: var(--text-dim); display: flex; align-items: center; padding: 4px; border-radius: 4px; transition: color .15s; }
+    #rsb { background: transparent; border: none; cursor: pointer; color: var(--text-mid); display: flex; align-items: center; justify-content: center; padding: 4px; border-radius: 4px; transition: color .15s; }
     #rsb:hover { color: var(--text); }
     #rsb svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .icon-btn:focus-visible, #rsb:focus-visible, .fb:focus-visible, .btn:focus-visible, .hm-close:focus-visible, #dz:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ── Drop Zone ───────────────────────────── */
     #dz { position: relative; overflow: hidden; border-radius: var(--rl); border: 1px solid var(--border-2); min-height: 340px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: border-color .2s, background .2s; }
@@ -136,6 +159,8 @@
     .dz-title { font-family: var(--font-disp); font-size: 24px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text); margin-bottom: 8px; }
     .dz-sub   { font-size: 13px; color: var(--text-mid); line-height: 1.6; margin-bottom: 22px; }
     .dz-fmts  { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .err { min-height: 40px; margin-top: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: var(--red); }
+    .err:empty { min-height: 0; margin: 0; }
 
     /* ── Comp View ───────────────────────────── */
     #cv { display: none; }
@@ -143,7 +168,7 @@
     @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     .gap { height: 10px; }
 
-    .cmp { position: relative; border-radius: var(--rl); overflow: hidden; cursor: ew-resize; user-select: none; border: 1px solid var(--border-2); background: var(--surface); min-height: 300px; }
+    .cmp { position: relative; border-radius: var(--rl); overflow: hidden; cursor: ew-resize; user-select: none; touch-action: pan-y; -webkit-user-select: none; border: 1px solid var(--border-2); background: var(--surface); min-height: 300px; }
     #bimg   { display: block; width: 100%; height: 320px; object-fit: contain; background: var(--surface); }
     .al     { position: absolute; inset: 0; }
     .al img { display: block; width: 100%; height: 320px; object-fit: contain; background: var(--surface-2); }
@@ -166,10 +191,10 @@
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .sc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 13px 12px; transition: border-color .15s; }
     .sc:hover { border-color: var(--border-2); }
-    .sl { font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 5px; }
+    .sl { font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-mid); margin-bottom: 5px; }
     .sv { font-family: var(--font-mono); font-size: 17px; font-weight: 500; color: var(--text); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sv.g { color: var(--green); } .sv.r { color: var(--red); }
-    .sh { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sh { font-family: var(--font-mono); font-size: 10px; color: var(--text-mid); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .ctrl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .cp { background: var(--surface); border: 1px solid var(--border); border-radius: var(--rl); padding: 15px 14px; }
@@ -182,17 +207,27 @@
     input[type=range]:disabled { opacity: .3; cursor: not-allowed; }
     input[type=range]:disabled::-webkit-slider-thumb { background: var(--text-dim); box-shadow: none; }
 
-    .fmts { display: flex; gap: 5px; }
-    .fb { flex: 1; padding: 8px 4px; background: transparent; border: 1px solid var(--border); border-radius: var(--r); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .06em; color: var(--text-dim); cursor: pointer; transition: all .15s; }
+    .fmts { display: flex; gap: 5px; flex-wrap: wrap; }
+    .fb { flex: 1 1 auto; min-width: 0; padding: 8px 10px; background: transparent; border: 1px solid var(--border); border-radius: var(--r); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .06em; color: var(--text-dim); cursor: pointer; transition: all .15s; }
     .fb:hover { border-color: var(--border-2); color: var(--text-mid); }
     .fb.on { background: var(--accent-glow); border-color: var(--accent-edge); color: var(--accent); }
 
-    #dlb { width: 100%; padding: 13px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--r); font-family: var(--font-disp); font-size: 14px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all .15s; }
-    #dlb:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
-    #dlb svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    #mxs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    @media (min-width: 681px) { #mxs { grid-template-columns: repeat(6, 1fr); } }
+    .actions { display: flex; gap: 8px; }
+    .btn { flex: 1; min-height: 48px; padding: 13px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--r); font-family: var(--font-disp); font-size: 14px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all .15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .btn.primary { flex: 2; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn.primary:hover { filter: brightness(1.1); background: var(--accent); color: var(--on-accent); }
+    .btn[hidden] { display: none; }
+
+    .sz-hint { font-family: var(--font-mono); font-size: 10px; color: var(--text-mid); margin-top: 9px; line-height: 1.5; }
+    .sv.a { color: var(--amber); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .ft-left  { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); letter-spacing: .04em; }
+    .ft-left  { font-family: var(--font-mono); font-size: 11px; color: var(--text-mid); letter-spacing: .04em; }
     .ft-right { display: flex; gap: 7px; }
 
     /* ── Help Modal ──────────────────────────── */
@@ -234,18 +269,35 @@
     .hub-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .hub-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+    /* ── Touch ───────────────────────────────── */
+    @media (pointer: coarse) {
+      .icon-btn { width: 44px; height: 44px; }
+      .icon-btn svg { width: 18px; height: 18px; }
+      .icon-btn.qmark { font-size: 16px; }
+      #rsb { width: 44px; height: 44px; }
+      .hub-btn { height: 44px; border-radius: 22px; }
+      .fb { min-height: 44px; }
+      .hm-close { min-width: 44px; min-height: 44px; justify-content: center; }
+    }
+
     /* ── Responsive ──────────────────────────── */
     @media (max-width: 680px) {
-      .wrap { padding: 24px 18px 56px; }
+      .wrap { padding: calc(24px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
       header { flex-direction: column; gap: 14px; }
       .hdr-left h1 { font-size: 24px; }
-      .hdr-right { justify-content: flex-start; }
+      .hdr-right { justify-content: flex-start; width: 100%; }
+      .hdr-right .hide-sm { display: none; }
       .stats { grid-template-columns: repeat(2, 1fr); }
       .ctrl-row { grid-template-columns: 1fr; }
       #bimg, .al img { height: 220px; }
       footer { flex-direction: column; align-items: flex-start; }
     }
-    @media (max-width: 400px) { .sv { font-size: 15px; } .dz-title { font-size: 20px; } }
+    @media (max-width: 360px) { .hdr-right .hide-xs { display: none; } }
+    @media (max-width: 400px) { .sv { font-size: 15px; } .dz-title { font-size: 20px; } .hdr-left p { display: none; } .hub-btn span { display: none; } .hub-btn { padding: 0; width: 44px; } }
   </style>
 </head>
 <body>
@@ -258,15 +310,15 @@
     </div>
     <div class="hdr-right">
       <a class="hub-btn" href="https://afonsobranco.github.io/" aria-label="All tools" title="All tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All tools</span></a>
-      <span class="badge b-green"><span class="b-dot"></span>Local</span>
+      <span class="badge b-green hide-xs"><span class="b-dot"></span>Local</span>
       <button class="icon-btn qmark" id="help-btn" aria-label="Instructions" title="How to use">?</button>
-      <span class="badge b-dim">Zero Upload</span>
+      <span class="badge b-dim hide-sm">Zero Upload</span>
       <span class="badge b-accent" id="fmtbadge">JPEG</span>
-      <button class="icon-btn" id="theme-btn" aria-label="Toggle theme" title="Toggle dark / light mode">
+      <button class="icon-btn" id="theme-btn" aria-label="Switch to light theme" title="Toggle dark / light mode">
         <svg id="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <svg id="icon-sun"  viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
       </button>
-      <button id="rsb" style="display:none" aria-label="Reset">
+      <button id="rsb" style="display:none" aria-label="Reset" title="Start over">
         <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
     </div>
@@ -295,6 +347,7 @@
     </div>
   </div>
   <input type="file" id="fi" accept="image/*" style="display:none">
+  <p class="err" id="err" role="alert"></p>
 
   <div id="cv">
     <div class="gap"></div>
@@ -309,7 +362,7 @@
         <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <span class="clab clab-b">Original</span>
-      <span class="clab clab-a">Compressed</span>
+      <span class="clab clab-a" id="clab-a">Compressed</span>
     </div>
     <div class="prg-wrap">
       <div class="prg-row">
@@ -320,7 +373,7 @@
     </div>
     <div class="stats">
       <div class="sc"><div class="sl">Original</div><div class="sv" id="s-orig">—</div><div class="sh" id="s-dims">—</div></div>
-      <div class="sc"><div class="sl">Compressed</div><div class="sv" id="s-comp">—</div><div class="sh">output size</div></div>
+      <div class="sc"><div class="sl">Compressed</div><div class="sv" id="s-comp">—</div><div class="sh" id="s-cdims">output size</div></div>
       <div class="sc"><div class="sl">Bytes saved</div><div class="sv g" id="s-saved">—</div><div class="sh" id="s-pct">—</div></div>
       <div class="sc"><div class="sl">Ratio</div><div class="sv" id="s-ratio">—</div><div class="sh">compression</div></div>
     </div>
@@ -333,17 +386,37 @@
       <div class="cp">
         <div class="ct" style="margin-bottom:11px">Output Format</div>
         <div class="fmts">
-          <button class="fb on" data-f="jpeg">JPEG</button>
-          <button class="fb" data-f="png">PNG</button>
-          <button class="fb" data-f="webp">WebP</button>
+          <button class="fb on" data-f="jpeg" aria-pressed="true">JPEG</button>
+          <button class="fb" data-f="png" aria-pressed="false">PNG</button>
+          <button class="fb" data-f="webp" aria-pressed="false">WebP</button>
         </div>
       </div>
     </div>
     <div class="gap"></div>
-    <button id="dlb">
-      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Download compressed image
-    </button>
+    <div class="cp">
+      <div class="ct" style="margin-bottom:11px">Max size <span class="ct-val" id="mxv">Original</span></div>
+      <div class="fmts" id="mxs" role="group" aria-label="Maximum longest side in pixels">
+        <button class="fb on" data-m="0" aria-pressed="true">Original</button>
+        <button class="fb" data-m="3840" aria-pressed="false">3840</button>
+        <button class="fb" data-m="2560" aria-pressed="false">2560</button>
+        <button class="fb" data-m="1920" aria-pressed="false">1920</button>
+        <button class="fb" data-m="1280" aria-pressed="false">1280</button>
+        <button class="fb" data-m="800" aria-pressed="false">800</button>
+      </div>
+      <p class="sz-hint">Longest side in pixels. Smaller images are never enlarged.</p>
+    </div>
+    <div class="gap"></div>
+    <div class="actions">
+      <button class="btn" id="shb" hidden>
+        <svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        Share
+      </button>
+      <button class="btn primary" id="dlb">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="dlb-t">Download</span>
+      </button>
+    </div>
+    <div class="gap"></div>
   </div>
 
   <footer>
@@ -397,11 +470,11 @@
         <span class="hm-n">05</span>
         <div>
           <strong>Download</strong>
-          <p>Click the download button to save. The filename is auto-suffixed with <code style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">-compressed</code>.</p>
+          <p>Tap Download to save, or Share to send it to another app. The filename is auto-suffixed with <code style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">-compressed</code>.</p>
         </div>
       </div>
     </div>
-    <div class="hm-note">PNG is lossless — the quality slider has no effect on PNG output size.</div>
+    <div class="hm-note">PNG is lossless — the quality slider has no effect on PNG output size. If the result would be larger than your original, the original is kept.</div>
     <div class="hm-footer">All processing is 100% local · no data leaves your browser</div>
   </div>
 </div>
@@ -417,13 +490,19 @@
   const iconMoon = document.getElementById('icon-moon');
   const iconSun  = document.getElementById('icon-sun');
 
-  function applyTheme(t) {
+  const metaTheme = document.getElementById('meta-theme');
+  function paintTheme(t) {
     html.dataset.theme = t;
     iconMoon.style.display = t === 'dark'  ? '' : 'none';
     iconSun.style.display  = t === 'light' ? '' : 'none';
+    metaTheme.content = t === 'light' ? '#f0f0ec' : '#07070a';
+    themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+  function applyTheme(t) {
+    paintTheme(t);
     try { localStorage.setItem('pc-theme', t); } catch(e) {}
   }
-  try { const s = localStorage.getItem('pc-theme'); if (s) applyTheme(s); } catch(e) {}
+  paintTheme(html.dataset.theme === 'light' ? 'light' : 'dark');
   themeBtn.addEventListener('click', () => applyTheme(html.dataset.theme === 'dark' ? 'light' : 'dark'));
 
   /* ── Help modal ─────────────────────────── */
@@ -456,10 +535,25 @@
   const prgFill  = document.getElementById('prg-fill');
   const prgPct   = document.getElementById('prg-pct');
   const dlb      = document.getElementById('dlb');
+  const dlbT     = document.getElementById('dlb-t');
+  const shb      = document.getElementById('shb');
+  const errEl    = document.getElementById('err');
+  const clabA    = document.getElementById('clab-a');
   const fmtBadge = document.getElementById('fmtbadge');
+  const mxv      = document.getElementById('mxv');
 
-  let file = null, blob = null, fmt = 'jpeg';
-  let dragging = false, slp = 50, timer = null;
+  let file = null, blob = null, fmt = 'jpeg', maxDim = 0, keep = false, outExt = 'jpg';
+  let dragging = false, slp = 50, timer = null, job = 0, aUrl = null, bUrl = null;
+
+  function showErr(msg) { errEl.textContent = msg || ''; }
+  function resetStats() {
+    prgFill.style.width = '0%'; prgPct.textContent = '—'; prgPct.style.color = '';
+    ['s-orig','s-comp','s-saved','s-pct','s-dims','s-ratio'].forEach(id => { document.getElementById(id).textContent = '—'; });
+    document.getElementById('s-cdims').textContent = 'output size';
+    document.getElementById('s-saved').className = 'sv g';
+    clabA.textContent = 'Compressed';
+    blob = null; keep = false;
+  }
 
   function bytes(b) {
     if (b < 1024) return b + ' B';
@@ -481,8 +575,9 @@
     const r = cmp.getBoundingClientRect();
     slide((e.clientX - r.left) / r.width * 100);
   });
-  cmp.addEventListener('touchstart', e => { dragging = true; e.preventDefault(); }, { passive: false });
+  cmp.addEventListener('touchstart', e => { dragging = true; if (e.touches[0]) { const r = cmp.getBoundingClientRect(); slide((e.touches[0].clientX - r.left) / r.width * 100); } }, { passive: true });
   document.addEventListener('touchend', () => { dragging = false; });
+  document.addEventListener('touchcancel', () => { dragging = false; });
   document.addEventListener('touchmove', e => {
     if (!dragging) return;
     const r = cmp.getBoundingClientRect();
@@ -494,17 +589,28 @@
   dz.addEventListener('drop', e => {
     e.preventDefault(); dz.classList.remove('over');
     const f = e.dataTransfer.files[0];
-    if (f && f.type.startsWith('image/')) load(f);
+    if (f) load(f);
   });
   dz.addEventListener('click', () => fi.click());
   dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fi.click(); });
   fi.addEventListener('change', () => { if (fi.files[0]) load(fi.files[0]); });
 
   function load(f) {
-    file = f;
+    showErr('');
+    if (!f.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name)) {
+      showErr('“' + f.name + '” is not an image. Choose a JPEG, PNG, WebP, GIF or BMP file.');
+      fi.value = '';
+      return;
+    }
     const url = URL.createObjectURL(f);
-    bimg.onload = () => {
-      document.getElementById('s-dims').textContent = bimg.naturalWidth + '×' + bimg.naturalHeight;
+    const probe = new Image();
+    probe.onload = () => {
+      file = f;
+      resetStats();
+      if (bUrl) URL.revokeObjectURL(bUrl);
+      bUrl = url;
+      bimg.src = url;
+      document.getElementById('s-dims').textContent = probe.naturalWidth + '×' + probe.naturalHeight;
       document.getElementById('s-orig').textContent = bytes(f.size);
       dz.style.display = 'none';
       cv.classList.add('visible');
@@ -512,54 +618,91 @@
       slide(50);
       compress();
     };
-    bimg.src = url;
+    probe.onerror = () => {
+      URL.revokeObjectURL(url);
+      fi.value = '';
+      showErr('“' + f.name + '” could not be read as an image. It may be corrupt or in a format this browser cannot open.');
+    };
+    probe.src = url;
   }
 
   function compress() {
     if (!file) return;
+    const my = ++job;
     cmp.classList.add('busy');
     const canvas = document.getElementById('wc');
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      canvas.width  = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (fmt === 'jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-      ctx.drawImage(img, 0, 0);
       URL.revokeObjectURL(url);
+      if (my !== job) return;
+      const w0 = img.naturalWidth, h0 = img.naturalHeight;
+      const scale = maxDim && Math.max(w0, h0) > maxDim ? maxDim / Math.max(w0, h0) : 1;
+      const tw = Math.max(1, Math.round(w0 * scale)), th = Math.max(1, Math.round(h0 * scale));
+      canvas.width  = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, tw, th);
+      if (fmt === 'jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, tw, th); }
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, tw, th);
       const mime = fmt === 'jpeg' ? 'image/jpeg' : fmt === 'png' ? 'image/png' : 'image/webp';
       const q = fmt === 'png' ? undefined : parseInt(qs.value) / 100;
       canvas.toBlob(b => {
-        blob = b;
+        if (my !== job) return;
         cmp.classList.remove('busy');
-        const prev = aimg.src;
-        aimg.src = URL.createObjectURL(b);
-        if (prev && prev.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(prev), 2000);
+        if (!b) { showErr('This browser could not create the compressed image.'); return; }
+        showErr(b.type !== mime ? 'This browser cannot encode ' + fmt.toUpperCase() + ', so the result is ' + b.type.replace('image/', '').toUpperCase() + ' instead.' : '');
+        blob = b;
+        outExt = b.type === 'image/jpeg' ? 'jpg' : b.type === 'image/webp' ? 'webp' : 'png';
         const orig = file.size, comp = b.size, saved = orig - comp, pct = saved / orig * 100;
-        document.getElementById('s-comp').textContent  = bytes(comp);
-        document.getElementById('s-ratio').textContent = (orig / comp).toFixed(2) + '×';
+        keep = saved <= 0 && scale === 1;
         const savedEl = document.getElementById('s-saved');
         const pctEl   = document.getElementById('s-pct');
+        if (aUrl) { const old = aUrl; setTimeout(() => URL.revokeObjectURL(old), 2000); aUrl = null; }
+        if (keep) {
+          aimg.src = bUrl;
+          clabA.textContent = 'Original kept';
+          document.getElementById('s-comp').textContent  = bytes(orig);
+          document.getElementById('s-cdims').textContent = w0 + '×' + h0;
+          document.getElementById('s-ratio').textContent = '1.00×';
+          savedEl.textContent = '0 B'; savedEl.className = 'sv';
+          pctEl.textContent = 'output was ' + bytes(comp);
+          prgPct.textContent = 'keeping original'; prgPct.style.color = 'var(--amber)';
+          prgFill.style.width = '0%';
+          dlbT.textContent = 'Download original image';
+          return;
+        }
+        aUrl = URL.createObjectURL(b);
+        aimg.src = aUrl;
+        clabA.textContent = 'Compressed';
+        dlbT.textContent = 'Download';
+        document.getElementById('s-comp').textContent  = bytes(comp);
+        document.getElementById('s-cdims').textContent = tw + '×' + th;
+        document.getElementById('s-ratio').textContent = (orig / comp).toFixed(2) + '×';
         if (saved > 0) {
           savedEl.textContent = bytes(saved); savedEl.className = 'sv g';
           pctEl.textContent = pct.toFixed(1) + '% smaller';
-          prgPct.textContent = pct.toFixed(1) + '% saved';
+          prgPct.textContent = pct.toFixed(1) + '% saved'; prgPct.style.color = '';
           prgFill.style.transition = 'none'; prgFill.style.width = '0%';
           requestAnimationFrame(() => requestAnimationFrame(() => {
             prgFill.style.transition = 'width .6s cubic-bezier(.4,0,.2,1)';
             prgFill.style.width = Math.min(100, pct).toFixed(1) + '%';
           }));
         } else {
-          savedEl.textContent = bytes(Math.abs(saved)); savedEl.className = 'sv r';
+          savedEl.textContent = '+' + bytes(Math.abs(saved)); savedEl.className = 'sv r';
           pctEl.textContent = 'larger than original';
-          prgPct.textContent = 'larger output';
+          prgPct.textContent = 'larger output'; prgPct.style.color = 'var(--amber)';
           prgFill.style.width = '0%';
         }
       }, mime, q);
     };
-    img.onerror = () => { cmp.classList.remove('busy'); URL.revokeObjectURL(url); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (my !== job) return;
+      cmp.classList.remove('busy');
+      showErr('The image could not be decoded for compression.');
+    };
     img.src = url;
   }
 
@@ -569,10 +712,10 @@
     timer = setTimeout(compress, 150);
   });
 
-  document.querySelectorAll('.fb').forEach(btn => {
+  document.querySelectorAll('.fmts:not(#mxs) .fb').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.fb').forEach(b => b.classList.remove('on'));
-      btn.classList.add('on');
+      document.querySelectorAll('.fmts:not(#mxs) .fb').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+      btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
       fmt = btn.dataset.f;
       fmtBadge.textContent = fmt.toUpperCase();
       const png = fmt === 'png';
@@ -583,30 +726,66 @@
     });
   });
 
+  document.querySelectorAll('#mxs .fb').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mxs .fb').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+      btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+      maxDim = parseInt(btn.dataset.m, 10) || 0;
+      mxv.textContent = maxDim ? '≤ ' + maxDim + ' px' : 'Original';
+      compress();
+    });
+  });
+
+  function outFile() {
+    if (!file || !blob) return null;
+    const base = file.name.replace(/\.[^.]+$/, '') || 'image';
+    if (keep) return file;
+    return new File([blob], base + '-compressed.' + outExt, { type: blob.type });
+  }
+
   dlb.addEventListener('click', () => {
-    if (!blob) return;
-    const ext  = fmt === 'jpeg' ? 'jpg' : fmt;
-    const name = (file.name.replace(/\.[^.]+$/, '') || 'image') + '-compressed.' + ext;
+    const f = outFile();
+    if (!f) return;
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name;
+    a.href = URL.createObjectURL(f); a.download = f.name;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
 
+  // Share (iOS installed apps often can't save <a download> files, so offer the share sheet where supported).
+  try {
+    const probe = new File([new Blob([''])], 'a.png', { type: 'image/png' });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [probe] })) shb.hidden = false;
+  } catch (_) {}
+  shb.addEventListener('click', async () => {
+    const f = outFile();
+    if (!f) return;
+    try {
+      if (!navigator.canShare({ files: [f] })) { showErr('Sharing this file is not supported here. Use Download instead.'); return; }
+      await navigator.share({ files: [f], title: f.name });
+    } catch (e) {
+      if (e && e.name !== 'AbortError') showErr('Could not open the share sheet. Use Download instead.');
+    }
+  });
+
   rsb.addEventListener('click', () => {
-    file = null; blob = null;
+    job++; file = null;
     bimg.src = '';
-    if (aimg.src.startsWith('blob:')) URL.revokeObjectURL(aimg.src);
+    if (aUrl) { URL.revokeObjectURL(aUrl); aUrl = null; }
+    if (bUrl) { URL.revokeObjectURL(bUrl); bUrl = null; }
     aimg.src = ''; fi.value = '';
     cv.classList.remove('visible'); cv.style.display = '';
     dz.style.display = ''; rsb.style.display = 'none';
-    prgFill.style.width = '0%'; prgPct.textContent = '—';
-    ['s-orig','s-comp','s-saved','s-pct','s-dims','s-ratio'].forEach(id => {
-      document.getElementById(id).textContent = '—';
-    });
-    document.getElementById('s-saved').className = 'sv g';
-    qs.disabled = false; qpanel.style.opacity = '1'; qpanel.style.pointerEvents = 'auto';
+    cmp.classList.remove('busy');
+    showErr('');
+    resetStats();
+    dlbT.textContent = 'Download';
+    qs.disabled = fmt === 'png'; qpanel.style.opacity = fmt === 'png' ? '.35' : '1'; qpanel.style.pointerEvents = fmt === 'png' ? 'none' : 'auto';
   });
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
 
   // Ask the browser to keep this app's saved data (only when installed, to avoid a prompt on first visit).
   (async () => {
